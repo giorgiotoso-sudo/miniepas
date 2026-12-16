@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ePAS – Cartellino Presenze e Missioni</title>
+  <style>
+    :root {
+      --epas-blue: #0d4f92;
+      --epas-blue-2: #1663b5;
+      --epas-bg: #eef2f6;
+      --epas-surface: #ffffff;
+      --epas-border: #d0d7de;
+      --epas-grid: #e2e8f0;
+      --epas-text: #1e293b;
+      --epas-muted: #64748b;
+      --epas-time-bg: #f1f5f9;
+      --epas-time-fg: #0f766e;
+      --epas-code-bg: #f8fafc;
+      --epas-code-fg: #1d4ed8;
+      --epas-norm-fg: #15803d;
+      --epas-wknd-fg: #e11d48;
+      --epas-wknd-bg: #fff5f5;
+      --epas-kpi-bg: #eaf5ef;
+      --epas-kpi-fg: #1b6b43;
+      --epas-neg-bg: #fdecec;
+      --epas-neg-fg: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--epas-bg);
+      color: var(--epas-text);
+      font-size: 12px;
+    }
+
+    .topbar {
+      background: linear-gradient(90deg, var(--epas-blue) 0%, var(--epas-blue-2) 100%);
+      color: #fff;
+      height: 40px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .brand {
+      font-weight: 800;
+      font-style: italic;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+      color: #fff;
+      text-decoration: none;
+    }
+    .nav-pill {
+      font-size: 12px;
+      color: rgba(255,255,255,0.92);
+      padding: 4px 8px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.08);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .month-nav button.nav-arrow {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .month-nav button.nav-arrow:hover { background: rgba(255,255,255,0.26); }
+    .month-nav input[type="month"] {
+      background: #fff;
+      color: var(--epas-text);
+      border: none;
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .top-btn {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .top-btn:hover:not(:disabled) { background: rgba(255,255,255,0.25); }
+    .top-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .top-btn.danger-btn { background: rgba(185,28,28,0.85); border-color: rgba(255,255,255,0.3); }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 10px;
+      padding: 8px 10px 18px 10px;
+      max-width: 1600px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .main-layout { grid-template-columns: 1fr; }
+    }
+
+    .sheet-card {
+      background: var(--epas-surface);
+      border: 1px solid var(--epas-border);
+      border-radius: 2px;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    table.epas-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+    }
+    table.epas-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      font-size: 11px;
+      text-align: center;
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--epas-border);
+      border-right: 1px solid var(--epas-grid);
+      line-height: 1.25;
+    }
+    table.epas-table th:last-child { border-right: none; }
+
+    table.epas-table td {
+      padding: 3px 5px;
+      border-bottom: 1px solid var(--epas-grid);
+      border-right: 1px solid var(--epas-grid);
+      text-align: center;
+      height: 26px;
+      white-space: nowrap;
+      position: relative;
+    }
+    table.epas-table td:last-child { border-right: none; }
+
+    table.epas-table tr.wknd td:first-child {
+      color: var(--epas-wknd-fg);
+      font-weight: 600;
+      background: var(--epas-wknd-bg);
+    }
+    table.epas-table td.day-col {
+      text-align: left;
+      padding-left: 8px;
+      color: #334155;
+      font-size: 12px;
+    }
+
+    .meal-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      font-size: 11px;
+      border-radius: 50%;
+    }
+    .meal-yes { color: #0284c7; font-weight: 700; }
+    .meal-no { color: #cbd5e1; border: 1px solid #cbd5e1; font-size: 9px; line-height: 1; }
+
+    .cell-box {
+      display: inline-block;
+      min-width: 54px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .cell-box:hover { outline: 1px solid var(--epas-blue-2); }
+
+    .punch-box {
+      background: var(--epas-time-bg);
+      color: var(--epas-time-fg);
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+    }
+    .punch-empty {
+      color: #94a3b8;
+      background: transparent;
+    }
+
+    .code-box {
+      min-width: 68px;
+      background: var(--epas-code-bg);
+      color: var(--epas-code-fg);
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    .code-empty {
+      min-width: 68px;
+      color: #94a3b8;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: center;
+    }
+    .code-empty:hover {
+      border-color: var(--epas-blue-2);
+      background: #f8fafc;
+    }
+
+    .inline-popover {
+      position: fixed;
+      z-index: 60;
+      background: #ffffff;
+      border: 1px solid #0d4f92;
+      border-radius: 4px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+      padding: 6px;
+      min-width: 155px;
+      max-height: 230px;
+      overflow-y: auto;
+      display: none;
+    }
+    .inline-popover-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      padding: 2px 6px 5px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .inline-opt-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 3px;
+      padding: 5px 7px;
+      font-size: 11.5px;
+      color: #1e293b;
+      cursor: pointer;
+    }
+    .inline-opt-btn:hover {
+      background: #e0f2fe;
+      color: #0d4f92;
+      font-weight: 600;
+    }
+    .inline-opt-btn.danger {
+      color: #b91c1c;
+    }
+    .inline-opt-btn.danger:hover {
+      background: #fee2e2;
+    }
+    .inline-custom-row {
+      display: flex;
+      gap: 4px;
+      padding-top: 5px;
+      margin-top: 4px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .inline-custom-row input {
+      flex: 1;
+      min-width: 72px;
+      padding: 3px 5px;
+      font-size: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+    }
+    .inline-custom-row button {
+      background: var(--epas-blue-2);
+      color: #fff;
+      border: none;
+      border-radius: 2px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .num-cell { text-align: right !important; padding-right: 7px !important; font-variant-numeric: tabular-nums; }
+    .worked-val { color: #0284c7; font-weight: 600; }
+    .diff-val { color: #334155; }
+    .prog-val { color: #475569; font-weight: 600; }
+    .norm-val { color: var(--epas-norm-fg); font-size: 11.5px; cursor: pointer; }
+
+    .row-mini-group {
+      display: inline-flex;
+      gap: 2px;
+      align-items: center;
+      justify-content: center;
+    }
+    .row-mini-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+      padding: 0 3px;
+      min-width: 16px;
+      height: 17px;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 15px;
+      cursor: pointer;
+    }
+    .row-mini-btn:hover {
+      background: #e2e8f0;
+      color: var(--epas-blue);
+    }
+    .row-mini-btn.paste-ready {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: var(--epas-blue);
+    }
+    .row-mini-btn.copied-source {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .row-mini-btn.reset-row:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .summary-card {
+      background: var(--epas-surface);
+      border: 1px solid var(--epas-border);
+      border-radius: 2px;
+      padding: 12px 14px;
+    }
+    .summary-header {
+      color: var(--epas-blue);
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .summary-section-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #334155;
+      margin: 12px 0 6px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #eef2f6;
+    }
+    .summary-section-title:first-of-type { margin-top: 0; }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 11.5px;
+      color: #475569;
+    }
+    .summary-row.total-row {
+      font-weight: 700;
+      color: #0f172a;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 3px;
+      padding-top: 6px;
+    }
+    .kpi-pill {
+      background: var(--epas-kpi-bg);
+      color: var(--epas-kpi-fg);
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 2px;
+      min-width: 56px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .val-right {
+      font-variant-numeric: tabular-nums;
+      color: #1e293b;
+      font-weight: 500;
+      padding: 2px 5px;
+      border-radius: 2px;
+    }
+    .val-neg {
+      background: var(--epas-neg-bg);
+      color: var(--epas-neg-fg);
+      font-weight: 600;
+    }
+
+    .editor-box {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 2px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: none;
+    }
+    .editor-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      color: #92400e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .editor-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .field-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    label.mini-lbl {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+    label.mini-lbl input, label.mini-lbl select {
+      padding: 4px 6px;
+      font-size: 11.5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+      background: #fff;
+    }
+    .btn-epas {
+      background: var(--epas-blue-2);
+      color: #fff;
+      border: none;
+      border-radius: 2px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-epas:hover { background: var(--epas-blue); }
+    .btn-epas.ghost {
+      background: #fff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .entry-list {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .entry-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+    .entry-tag button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 2px;
+      font-size: 11px;
+    }
+    .status-note {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="brand" href="#">ePAS</a>
+    <span class="nav-pill">👤 operatore · missione</span>
+    <span class="nav-pill">⚙ Flussi di lavoro</span>
+    <div class="month-nav">
+      <button class="nav-arrow" title="Mese precedente" onclick="stepMonth(-1)">←</button>
+      <input type="month" id="monthPicker" onchange="renderAll()" />
+      <button class="nav-arrow" title="Mese successivo" onclick="stepMonth(1)">→</button>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="top-btn" id="undoBtn" title="Annulla ultima modifica (Ctrl+Z)" onclick="undoLastAction()" disabled>↶ Undo</button>
+    <button class="top-btn" onclick="loadDemoData()">Carica esempio REM</button>
+    <button class="top-btn" onclick="exportCSV()">Esporta CSV</button>
+    <button class="top-btn danger-btn" onclick="resetAll()">Azzera</button>
+  </div>
+</header>
+
+<div class="inline-popover" id="inlinePopover" onclick="event.stopPropagation()"></div>
+
+<div class="main-layout">
+
+  <div>
+    <div class="editor-box" id="dayEditor">
+      <h4>
+        <span id="editorTitle">Dettaglio giorno</span>
+        <div class="editor-actions">
+          <button class="btn-epas ghost" onclick="copyActiveDay()">Copia riga</button>
+          <button class="btn-epas ghost" id="pasteDayBtn" onclick="pasteToActiveDay()">Incolla qui</button>
+          <button class="btn-epas ghost" onclick="resetActiveDay()">Reset riga</button>
+          <button class="btn-epas ghost" onclick="closeDayEditor()">Chiudi</button>
+        </div>
+      </h4>
+
+      <div class="field-grid" style="margin-bottom:8px;">
+        <label class="mini-lbl">
+          Ora timbratura
+          <input type="time" id="edPunchTime" value="08:30" />
+        </label>
+        <label class="mini-lbl">
+          Verso
+          <select id="edPunchType">
+            <option value="E">Entrata (E)</option>
+            <option value="U">Uscita (U)</option>
+          </select>
+        </label>
+        <button class="btn-epas" onclick="addPunchToActiveDay()">+ Timbratura</button>
+      </div>
+
+      <div class="field-grid">
+        <label class="mini-lbl">
+          Causale / Codice
+          <select id="edJustType" onchange="toggleEditorFields()">
+            <option value="MISSIONE_92E">92E – Missione estero</option>
+            <option value="MISSIONE_92">92 – Missione</option>
+            <option value="MISSIONE_LAVORO_ORARIO">Fascia oraria missione/weekend</option>
+            <option value="RECUPERO_91">91 – Recupero / Straord. 91</option>
+            <option value="RECUPERO_91F">91F – Riposo compensativo</option>
+            <option value="SMART">SMART – Lavoro agile</option>
+            <option value="FERIE">Ferie</option>
+            <option value="PERMESSO">Permesso (min)</option>
+          </select>
+        </label>
+        <label class="mini-lbl" id="edStartLbl" style="display:none;">
+          Inizio
+          <input type="time" id="edWorkStart" value="08:00" />
+        </label>
+        <label class="mini-lbl" id="edEndLbl" style="display:none;">
+          Fine
+          <input type="time" id="edWorkEnd" value="19:00" />
+        </label>
+        <label class="mini-lbl" id="edLunchLbl" style="display:none; flex-direction:row; align-items:center; gap:4px; padding-bottom:4px;">
+          <input type="checkbox" id="edApplyLunch" checked />
+          Pausa
+        </label>
+        <label class="mini-lbl" id="edCodeLbl" style="display:none;">
+          Cod. ore
+          <select id="edEpasCode">
+            <option value="92E">92E</option>
+            <option value="92">92</option>
+            <option value="91">91</option>
+            <option value="91F">91F</option>
+          </select>
+        </label>
+        <label class="mini-lbl" id="edDestLbl" style="display:none;">
+          Destinazione
+          <select id="edWorkDest">
+            <option value="PAGAMENTO">Straord.</option>
+            <option value="BANCA_ORE">Banca Ore</option>
+          </select>
+        </label>
+        <label class="mini-lbl" id="edSunLbl" style="display:none;">
+          Domenica
+          <select id="edSundayMode">
+            <option value="KEEP_ALL">Ore piene (no rec.)</option>
+            <option value="COMP_REST">Rec. comp. + eccedenza</option>
+          </select>
+        </label>
+        <label class="mini-lbl" id="edMinLbl" style="display:none;">
+          Minuti
+          <input type="number" id="edJustMinutes" value="60" min="15" step="15" style="width:68px;" />
+        </label>
+        <label class="mini-lbl">
+          Note
+          <input type="text" id="edJustNote" placeholder="es. REM La Silla" style="width:130px;" />
+        </label>
+        <button class="btn-epas" id="edSaveJustBtn" onclick="saveJustificationToActiveDay()">+ Aggiungi causale</button>
+        <button class="btn-epas ghost" id="edCancelJustBtn" style="display:none;" onclick="cancelJustEdit()">Annulla mod.</button>
+      </div>
+
+      <div class="entry-list" id="editorEntries"></div>
+      <div class="status-note" id="clipboardStatus"></div>
+    </div>
+
+    <div class="sheet-card">
+      <table class="epas-table">
+        <thead>
+          <tr>
+            <th style="width:76px;">Giorno</th>
+            <th style="width:48px;">Buono<br>pasto</th>
+            <th style="width:92px;">Codice</th>
+            <th style="width:66px;">1ª<br>entrata</th>
+            <th style="width:66px;">1ª<br>uscita</th>
+            <th style="width:66px;">2ª<br>entrata</th>
+            <th style="width:66px;">2ª<br>uscita</th>
+            <th style="width:66px;">Tempo<br>lavoro</th>
+            <th style="width:66px;">Diffe-<br>renza</th>
+            <th style="width:70px;">Progres-<br>sivo</th>
+            <th style="width:74px;">Tipo<br>Orario</th>
+            <th style="width:58px;">C/P/R</th>
+          </tr>
+        </thead>
+        <tbody id="epasBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <aside class="side-panel">
+    <div class="summary-card" id="summaryBox"></div>
+
+    <div class="summary-card">
+      <div class="summary-section-title" style="margin-top:0;">Parametri e pausa pranzo</div>
+      <div class="field-grid">
+        <label class="mini-lbl">
+          Teorico (min)
+          <input type="number" id="dailyTarget" value="432" min="0" max="720" style="width:72px;" onchange="saveSettings(); renderAll()" />
+        </label>
+        <label class="mini-lbl">
+          Riporto prec. (min)
+          <input type="number" id="prevBalance" value="0" style="width:78px;" onchange="saveSettings(); renderAll()" />
+        </label>
+        <label class="mini-lbl">
+          Pausa da
+          <input type="time" id="lunchStart" value="12:30" onchange="saveSettings(); renderAll()" />
+        </label>
+        <label class="mini-lbl">
+          Pausa a
+          <input type="time" id="lunchEnd" value="13:00" onchange="saveSettings(); renderAll()" />
+        </label>
+        <label class="mini-lbl" style="flex-direction:row; align-items:center; gap:4px; width:100%;">
+          <input type="checkbox" id="autoLunchDeduct" checked onchange="saveSettings(); renderAll()" />
+          Decurta pausa in sede oltre 6h 30m
+        </label>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const STORAGE_KEY = "mini_epas_state_v20";
+  const LEGACY_KEYS = ["mini_epas_state_v19", "mini_epas_state_v18", "mini_epas_state_v17", "mini_epas_state_v16", "mini_epas_state_v15", "mini_epas_state_v14", "mini_epas_state_v13", "mini_epas_state_v12", "mini_epas_state_v11", "mini_epas_state_v10", "mini_epas_state_v9", "mini_epas_state_v8", "mini_epas_state_v7", "mini_epas_state_v6", "mini_epas_state_v5", "mini_epas_state_v4", "mini_epas_state_v3"];
+  const MAX_UNDO = 25;
+
+  const CODE_OPTIONS = [
+    { label: "92E · Missione estero", type: "MISSIONE_92E" },
+    { label: "92 · Missione", type: "MISSIONE_92" },
+    { label: "91F · Riposo comp.", type: "RECUPERO_91F" },
+    { label: "91 · Recupero / Straord.", type: "RECUPERO_91" },
+    {
+      label: "Fascia 08:00–20:00",
+      type: "MISSIONE_LAVORO_ORARIO",
+      workStart: "08:00",
+      workEnd: "20:00",
+      epasCode: "92E",
+      punches: [
+        { time: "08:00", type: "E" },
+        { time: "12:30", type: "U" },
+        { time: "13:00", type: "E" },
+        { time: "20:00", type: "U" }
+      ]
+    },
+    { label: "SMART · Lavoro agile", type: "SMART" },
+    { label: "FERIE", type: "FERIE" },
+    { label: "PERM · Permesso 1h", type: "PERMESSO", minutes: 60 }
+  ];
+
+  const TIME_PRESETS = ["07:30", "08:00", "08:30", "09:00", "12:30", "13:00", "13:30", "17:00", "17:30", "18:00", "19:00", "20:00"];
+
+  let state = {
+    settings: {
+      dailyTarget: 432,
+      prevBalance: 0,
+      lunchStart: "12:30",
+      lunchEnd: "13:00",
+      autoLunchDeduct: true
+    },
+    punches: {},
+    justifications: {}
+  };
+
+  let undoStack = [];
+  let activeDate = null;
+  let editingJustIdx = null;
+  let copiedRow = null;
+  let copiedSourceDate = null;
+
+  document.addEventListener("click", () => closeInlinePopover());
+  window.addEventListener("scroll", () => closeInlinePopover(), { passive: true });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag !== "input" && tag !== "textarea") {
+        e.preventDefault();
+        undoLastAction();
+      }
+    }
+  });
+
+  function cloneState(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function updateUndoButton() {
+    const btn = document.getElementById("undoBtn");
+    if (btn) {
+      btn.disabled = undoStack.length === 0;
+      btn.title = undoStack.length > 0
+        ? `Annulla ultima modifica (${undoStack.length} disponibili · Ctrl+Z)`
+        : "Nessuna modifica da annullare";
+    }
+  }
+
+  function pushUndoSnapshot() {
+    undoStack.push(cloneState(state));
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    updateUndoButton();
+  }
+
+  function undoLastAction() {
+    if (undoStack.length === 0) return;
+    state = undoStack.pop();
+    cancelJustEdit();
+    saveState();
+    document.getElementById("dailyTarget").value = state.settings.dailyTarget;
+    document.getElementById("prevBalance").value = state.settings.prevBalance;
+    document.getElementById("lunchStart").value = state.settings.lunchStart;
+    document.getElementById("lunchEnd").value = state.settings.lunchEnd;
+    document.getElementById("autoLunchDeduct").checked = state.settings.autoLunchDeduct;
+    if (activeDate) renderEditorEntries();
+    updateUndoButton();
+    setClipboardMsg("Ultima modifica annullata.");
+    renderAll();
+  }
+
+  function loadInitialState() {
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      for (const k of LEGACY_KEYS) {
+        const candidate = localStorage.getItem(k);
+        if (candidate) { raw = candidate; break; }
+      }
+    }
+    if (raw) {
+      try {
+        const p = JSON.parse(raw);
+        if (p && typeof p === "object") {
+          state = {
+            settings: {
+              dailyTarget: p.settings?.dailyTarget ?? 432,
+              prevBalance: p.settings?.prevBalance ?? 0,
+              lunchStart: p.settings?.lunchStart ?? "12:30",
+              lunchEnd: p.settings?.lunchEnd ?? "13:00",
+              autoLunchDeduct: p.settings?.autoLunchDeduct ?? true
+            },
+            punches: p.punches || {},
+            justifications: p.justifications || {}
+          };
+        }
+      } catch (e) {}
+    }
+  }
+
+  function init() {
+    loadInitialState();
+    const now = new Date();
+    document.getElementById("monthPicker").value = now.toISOString().slice(0, 7);
+    document.getElementById("dailyTarget").value = state.settings.dailyTarget;
+    document.getElementById("prevBalance").value = state.settings.prevBalance;
+    document.getElementById("lunchStart").value = state.settings.lunchStart;
+    document.getElementById("lunchEnd").value = state.settings.lunchEnd;
+    document.getElementById("autoLunchDeduct").checked = state.settings.autoLunchDeduct;
+    toggleEditorFields();
+    updateUndoButton();
+    renderAll();
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function saveSettings() {
+    pushUndoSnapshot();
+    state.settings.dailyTarget = parseInt(document.getElementById("dailyTarget").value || "432", 10);
+    state.settings.prevBalance = parseInt(document.getElementById("prevBalance").value || "0", 10);
+    state.settings.lunchStart = document.getElementById("lunchStart").value || "12:30";
+    state.settings.lunchEnd = document.getElementById("lunchEnd").value || "13:00";
+    state.settings.autoLunchDeduct = document.getElementById("autoLunchDeduct").checked;
+    saveState();
+  }
+
+  function stepMonth(delta) {
+    const inp = document.getElementById("monthPicker");
+    if (!inp.value) return;
+    const [y, m] = inp.value.split("-").map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    inp.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    renderAll();
+  }
+
+  function isSundayDate(dateStr) {
+    if (!dateStr) return false;
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d).getDay() === 0;
+  }
+
+  function timeToMin(hhmm) {
+    const [h, m] = hhmm.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function formatMin(min, signed = false) {
+    if (min === 0) return signed ? "+00:00" : "00:00";
+    const sign = min < 0 ? "-" : (signed ? "+" : "");
+    const abs = Math.abs(min);
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    return `${sign}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function getConfiguredLunchMin() {
+    let s = timeToMin(state.settings.lunchStart || "12:30");
+    let e = timeToMin(state.settings.lunchEnd || "13:00");
+    if (e <= s) e += 1440;
+    return Math.max(0, e - s);
+  }
+
+  function computeRangeBreakdown(startStr, endStr, applyLunch) {
+    let s = timeToMin(startStr);
+    let e = timeToMin(endStr);
+    if (e <= s) e += 1440;
+
+    let ls = timeToMin(state.settings.lunchStart || "12:30");
+    let le = timeToMin(state.settings.lunchEnd || "13:00");
+    if (le <= ls) le += 1440;
+
+    let dayMin = 0, nightMin = 0, lunchDeducted = 0;
+    for (let m = s; m < e; m++) {
+      const mod = m % 1440;
+      const isLunch = applyLunch && (
+        (m >= ls && m < le) ||
+        (m + 1440 >= ls && m + 1440 < le) ||
+        (m - 1440 >= ls && m - 1440 < le)
+      );
+      if (isLunch) { lunchDeducted++; continue; }
+      if (mod >= 360 && mod < 1320) dayMin++;
+      else nightMin++;
+    }
+    return { dayMin, nightMin, lunchDeducted, total: dayMin + nightMin };
+  }
+
+  function computeDay(dateStr, dow) {
+    const isSaturday = dow === 6;
+    const isSunday = dow === 0;
+    const isWeekend = isSaturday || isSunday;
+
+    const punches = state.punches[dateStr] || [];
+    const justs = state.justifications[dateStr] || [];
+    const hasEntry = punches.length > 0 || justs.length > 0;
+    const target = (!hasEntry || isWeekend) ? 0 : state.settings.dailyTarget;
+    const configuredLunch = getConfiguredLunchMin();
+
+    let workedMin = 0;
+    let breakMin = 0;
+
+    if (punches.length > 0) {
+      for (let i = 0; i + 1 < punches.length; i += 2) {
+        const pIn = punches[i];
+        const pOut = punches[i + 1];
+        if (pIn.type === "E" && pOut.type === "U") {
+          const diff = timeToMin(pOut.time) - timeToMin(pIn.time);
+          if (diff > 0) workedMin += diff;
+        }
+        if (i + 2 < punches.length) {
+          const gap = timeToMin(punches[i + 2].time) - timeToMin(pOut.time);
+          if (gap > 0) breakMin += gap;
+        }
+      }
+    }
+
+    let effectiveWorked = workedMin;
+    if (workedMin > 390 && breakMin === 0 && state.settings.autoLunchDeduct && configuredLunch > 0) {
+      breakMin = configuredLunch;
+      effectiveWorked = Math.max(0, workedMin - configuredLunch);
+    }
+
+    let fullDayJust = false;
+    let recovery91F = false;
+    let recovery91 = false;
+    let hasMission = false;
+    let creditedJustMin = 0;
+    let extraMin = 0;
+    let bankMin = 0;
+    let sundayCompRest = false;
+    let sundayKeepAll = false;
+    let primaryCode = "";
+
+    justs.forEach(j => {
+      if (j.type === "MISSIONE_92E") {
+        hasMission = true;
+        if (!primaryCode) primaryCode = "92E";
+        if (!isWeekend) fullDayJust = true;
+      } else if (j.type === "MISSIONE_92" || j.type === "MISSIONE_FERIALE") {
+        hasMission = true;
+        if (!primaryCode) primaryCode = "92";
+        if (!isWeekend) fullDayJust = true;
+      } else if (j.type === "RECUPERO_91F") {
+        if (!primaryCode) primaryCode = "91F";
+        recovery91F = true;
+      } else if (j.type === "RECUPERO_91") {
+        if (!primaryCode) primaryCode = "91";
+        recovery91 = true;
+      } else if (j.type === "SMART") {
+        if (!primaryCode) primaryCode = "SMART";
+        fullDayJust = true;
+      } else if (j.type === "FERIE") {
+        if (!primaryCode) primaryCode = "FERIE";
+        fullDayJust = true;
+      } else if (j.type === "PERMESSO") {
+        if (!primaryCode) primaryCode = "PERM";
+        creditedJustMin += j.minutes;
+      } else if (j.type === "MISSIONE_LAVORO_ORARIO") {
+        const code = j.epasCode || (isSunday ? "91F" : "92E");
+        if (code === "92E" || code === "92") hasMission = true;
+        primaryCode = code;
+        if (punches.length === 0) {
+          const split = computeRangeBreakdown(j.workStart, j.workEnd, j.applyLunch ?? true);
+          let counted = split.total;
+          if (isSunday) {
+            if (j.sundayMode === "COMP_REST") {
+              sundayCompRest = true;
+              counted = Math.max(0, split.total - state.settings.dailyTarget);
+            } else {
+              sundayKeepAll = true;
+            }
+          }
+          if (j.workDest === "BANCA_ORE") bankMin += counted;
+          else extraMin += counted;
+        }
+      }
+    });
+
+    if (fullDayJust && punches.length === 0) {
+      effectiveWorked = target;
+    } else {
+      effectiveWorked += creditedJustMin;
+    }
+
+    const totalWork = effectiveWorked + extraMin + bankMin;
+    const isPure91FDay = recovery91F && punches.length === 0 && !fullDayJust && creditedJustMin === 0 && extraMin === 0 && bankMin === 0;
+    const diff = (!hasEntry || isPure91FDay) ? 0 : (totalWork - target);
+    const mealEligible = !isWeekend && !hasMission && totalWork >= 390;
+
+    return {
+      hasEntry,
+      target,
+      totalWork,
+      diff,
+      extraMin,
+      bankMin,
+      mealEligible,
+      primaryCode,
+      recovery91F,
+      recovery91,
+      sundayCompRest,
+      sundayKeepAll,
+      isInSede: punches.length > 0
+    };
+  }
+
+  function closeInlinePopover() {
+    const pop = document.getElementById("inlinePopover");
+    if (pop) pop.style.display = "none";
+  }
+
+  function positionPopoverNear(el, pop) {
+    const rect = el.getBoundingClientRect();
+    pop.style.display = "block";
+    const popW = pop.offsetWidth || 175;
+    const popH = pop.offsetHeight || 210;
+    let left = rect.left;
+    if (left + popW > window.innerWidth - 8) left = Math.max(8, window.innerWidth - popW - 8);
+    let top = rect.bottom + 3;
+    if (top + popH > window.innerHeight - 8) top = Math.max(8, rect.top - popH - 3);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+
+  function openCodeMenu(event, dateStr, anchorEl) {
+    event.stopPropagation();
+    const pop = document.getElementById("inlinePopover");
+
+    const optsHtml = CODE_OPTIONS.map((opt, idx) =>
+      `<button class="inline-opt-btn" onclick="selectCodeOption('${dateStr}', ${idx})"><span>${opt.label}</span></button>`
+    ).join("");
+
+    pop.innerHTML = `
+      <div class="inline-popover-title">
+        <span>Codice · ${dateStr.slice(5)}</span>
+        <button style="background:none;border:none;cursor:pointer;font-size:11px;color:#0d4f92;text-decoration:underline;" onclick="closeInlinePopover(); openDayEditor('${dateStr}')">Dettagli</button>
+      </div>
+      ${optsHtml}
+      <button class="inline-opt-btn danger" onclick="clearCodesForDay('${dateStr}')"><span>Rimuovi codice (_)</span></button>
+    `;
+
+    positionPopoverNear(anchorEl, pop);
+  }
+
+  function selectCodeOption(dateStr, optIdx) {
+    const opt = CODE_OPTIONS[optIdx];
+    if (!opt) return;
+    pushUndoSnapshot();
+    const entry = {
+      type: opt.type,
+      workStart: opt.workStart || "08:00",
+      workEnd: opt.workEnd || "20:00",
+      applyLunch: true,
+      epasCode: opt.epasCode || "92E",
+      workDest: "PAGAMENTO",
+      sundayMode: "KEEP_ALL",
+      minutes: opt.minutes || 60,
+      note: ""
+    };
+    state.justifications[dateStr] = [entry];
+    if (Array.isArray(opt.punches)) {
+      state.punches[dateStr] = JSON.parse(JSON.stringify(opt.punches));
+    }
+    saveState();
+    closeInlinePopover();
+    if (activeDate === dateStr) renderEditorEntries();
+    renderAll();
+  }
+
+  function clearCodesForDay(dateStr) {
+    pushUndoSnapshot();
+    delete state.justifications[dateStr];
+    saveState();
+    closeInlinePopover();
+    if (activeDate === dateStr) renderEditorEntries();
+    renderAll();
+  }
+
+  function openPunchMenu(event, dateStr, slotIdx, defaultType, anchorEl) {
+    event.stopPropagation();
+    const pop = document.getElementById("inlinePopover");
+    const currentVal = state.punches[dateStr]?.[slotIdx]?.time || (defaultType === "E" ? "08:00" : "18:00");
+
+    const btnsHtml = TIME_PRESETS.map(t =>
+      `<button class="inline-opt-btn" onclick="setPunchSlot('${dateStr}', ${slotIdx}, '${defaultType}', '${t}')"><span>${defaultType} · ${t}</span></button>`
+    ).join("");
+
+    pop.innerHTML = `
+      <div class="inline-popover-title">
+        <span>${defaultType === "E" ? "Entrata" : "Uscita"} · ${dateStr.slice(5)}</span>
+        <button style="background:none;border:none;cursor:pointer;font-size:11px;color:#0d4f92;text-decoration:underline;" onclick="closeInlinePopover(); openDayEditor('${dateStr}')">Dettagli</button>
+      </div>
+      ${btnsHtml}
+      <button class="inline-opt-btn danger" onclick="clearPunchSlot('${dateStr}', ${slotIdx})"><span>Svuota (--:--)</span></button>
+      <div class="inline-custom-row">
+        <input type="time" id="popCustomTime" value="${currentVal}" />
+        <button onclick="setPunchSlot('${dateStr}', ${slotIdx}, '${defaultType}', document.getElementById('popCustomTime').value)">OK</button>
+      </div>
+    `;
+
+    positionPopoverNear(anchorEl, pop);
+  }
+
+  function setPunchSlot(dateStr, slotIdx, type, time) {
+    if (!time) return;
+    pushUndoSnapshot();
+    if (!state.punches[dateStr]) state.punches[dateStr] = [];
+    const list = state.punches[dateStr];
+    while (list.length <= slotIdx) {
+      list.push({ time: "08:00", type: list.length % 2 === 0 ? "E" : "U" });
+    }
+    list[slotIdx] = { time, type };
+    saveState();
+    closeInlinePopover();
+    if (activeDate === dateStr) renderEditorEntries();
+    renderAll();
+  }
+
+  function clearPunchSlot(dateStr, slotIdx) {
+    const list = state.punches[dateStr];
+    if (!list || slotIdx >= list.length) {
+      closeInlinePopover();
+      return;
+    }
+    pushUndoSnapshot();
+    list.splice(slotIdx, 1);
+    if (list.length === 0) delete state.punches[dateStr];
+    saveState();
+    closeInlinePopover();
+    if (activeDate === dateStr) renderEditorEntries();
+    renderAll();
+  }
+
+  function setClipboardMsg(msg) {
+    const el = document.getElementById("clipboardStatus");
+    if (el) el.textContent = msg || "";
+  }
+
+  function resetRowByDate(dateStr) {
+    if (!dateStr) return;
+    pushUndoSnapshot();
+    delete state.punches[dateStr];
+    delete state.justifications[dateStr];
+    if (activeDate === dateStr) cancelJustEdit();
+    saveState();
+    if (activeDate === dateStr) renderEditorEntries();
+    setClipboardMsg(`Riga ${dateStr} resettata.`);
+    renderAll();
+  }
+
+  function resetActiveDay() {
+    if (!activeDate) return;
+    resetRowByDate(activeDate);
+  }
+
+  function applyRowPayloadToDate(targetDateStr, payload) {
+    if (!targetDateStr || !payload) return false;
+    pushUndoSnapshot();
+    const punches = Array.isArray(payload.punches) ? JSON.parse(JSON.stringify(payload.punches)) : [];
+    const justifications = Array.isArray(payload.justifications) ? JSON.parse(JSON.stringify(payload.justifications)) : [];
+
+    if (punches.length > 0) state.punches[targetDateStr] = punches;
+    else delete state.punches[targetDateStr];
+
+    if (justifications.length > 0) state.justifications[targetDateStr] = justifications;
+    else delete state.justifications[targetDateStr];
+
+    saveState();
+    if (activeDate === targetDateStr) renderEditorEntries();
+    renderAll();
+    return true;
+  }
+
+  function parseTextAsRowPayload(text) {
+    if (!text || !text.trim()) return null;
+    const trimmed = text.trim();
+
+    if (trimmed.startsWith("{")) {
+      try {
+        const obj = JSON.parse(trimmed);
+        if (obj && (Array.isArray(obj.punches) || Array.isArray(obj.justifications))) {
+          return {
+            punches: Array.isArray(obj.punches) ? obj.punches : [],
+            justifications: Array.isArray(obj.justifications) ? obj.justifications : []
+          };
+        }
+      } catch (e) {}
+    }
+
+    const codeMatch = trimmed.match(/\b(92E|92|91F|91|SMART|FERIE)\b/i);
+    const rangeMatch = trimmed.match(/\b([01]\d|2[0-3]):([0-5]\d)\s*[-–]\s*([01]\d|2[0-3]):([0-5]\d)\b/);
+    if (rangeMatch) {
+      const code = codeMatch ? codeMatch[1].toUpperCase() : "92E";
+      return {
+        punches: [],
+        justifications: [{
+          type: "MISSIONE_LAVORO_ORARIO",
+          workStart: `${rangeMatch[1]}:${rangeMatch[2]}`,
+          workEnd: `${rangeMatch[3]}:${rangeMatch[4]}`,
+          applyLunch: true,
+          epasCode: code === "SMART" || code === "FERIE" ? "92E" : code,
+          workDest: "PAGAMENTO",
+          sundayMode: "KEEP_ALL",
+          note: trimmed
+        }]
+      };
+    }
+
+    if (codeMatch) {
+      const c = codeMatch[1].toUpperCase();
+      const map = {
+        "92E": "MISSIONE_92E",
+        "92": "MISSIONE_92",
+        "91F": "RECUPERO_91F",
+        "91": "RECUPERO_91",
+        "SMART": "SMART",
+        "FERIE": "FERIE"
+      };
+      return {
+        punches: [],
+        justifications: [{ type: map[c], note: trimmed }]
+      };
+    }
+
+    return null;
+  }
+
+  function copyRowByDate(dateStr) {
+    copiedRow = {
+      punches: JSON.parse(JSON.stringify(state.punches[dateStr] || [])),
+      justifications: JSON.parse(JSON.stringify(state.justifications[dateStr] || []))
+    };
+    copiedSourceDate = dateStr;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(JSON.stringify(copiedRow)).catch(() => {});
+    }
+
+    setClipboardMsg(`Riga ${dateStr} copiata: clicca "P" su qualsiasi altra riga per incollarla.`);
+    renderAll();
+  }
+
+  async function pasteRowByDate(dateStr) {
+    if (copiedRow) {
+      applyRowPayloadToDate(dateStr, copiedRow);
+      setClipboardMsg(`Incollata riga copiata da ${copiedSourceDate || "memoria"} su ${dateStr}.`);
+      return;
+    }
+
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      try {
+        const clipText = await navigator.clipboard.readText();
+        const parsed = parseTextAsRowPayload(clipText);
+        if (parsed) {
+          copiedRow = parsed;
+          copiedSourceDate = "appunti";
+          applyRowPayloadToDate(dateStr, parsed);
+          setClipboardMsg(`Incollati dati dagli appunti su ${dateStr}.`);
+          renderAll();
+          return;
+        }
+      } catch (e) {}
+    }
+
+    setClipboardMsg(`Nessuna riga copiata in memoria: usa prima "C" su una riga da copiare.`);
+  }
+
+  function copyActiveDay() {
+    if (!activeDate) return;
+    copyRowByDate(activeDate);
+  }
+
+  function pasteToActiveDay() {
+    if (!activeDate) return;
+    pasteRowByDate(activeDate);
+  }
+
+  function openDayEditor(dateStr) {
+    activeDate = dateStr;
+    cancelJustEdit();
+    const box = document.getElementById("dayEditor");
+    box.style.display = "block";
+    document.getElementById("editorTitle").textContent = `Giorno ${dateStr}`;
+    document.getElementById("edEpasCode").value = isSundayDate(dateStr) ? "91F" : "91";
+    toggleEditorFields();
+    renderEditorEntries();
+  }
+
+  function closeDayEditor() {
+    activeDate = null;
+    cancelJustEdit();
+    document.getElementById("dayEditor").style.display = "none";
+  }
+
+  function toggleEditorFields() {
+    const t = document.getElementById("edJustType").value;
+    const isRange = t === "MISSIONE_LAVORO_ORARIO";
+    const isMin = t === "PERMESSO";
+    const showSun = isRange && isSundayDate(activeDate);
+
+    document.getElementById("edStartLbl").style.display = isRange ? "flex" : "none";
+    document.getElementById("edEndLbl").style.display = isRange ? "flex" : "none";
+    document.getElementById("edLunchLbl").style.display = isRange ? "flex" : "none";
+    document.getElementById("edCodeLbl").style.display = isRange ? "flex" : "none";
+    document.getElementById("edDestLbl").style.display = isRange ? "flex" : "none";
+    document.getElementById("edSunLbl").style.display = showSun ? "flex" : "none";
+    document.getElementById("edMinLbl").style.display = isMin ? "flex" : "none";
+  }
+
+  function addPunchToActiveDay() {
+    if (!activeDate) return;
+    const time = document.getElementById("edPunchTime").value;
+    const type = document.getElementById("edPunchType").value;
+    if (!time) return;
+    pushUndoSnapshot();
+    if (!state.punches[activeDate]) state.punches[activeDate] = [];
+    state.punches[activeDate].push({ time, type });
+    state.punches[activeDate].sort((a, b) => a.time.localeCompare(b.time));
+    saveState();
+    renderEditorEntries();
+    renderAll();
+  }
+
+  function removePunchFromDay(dateStr, idx) {
+    pushUndoSnapshot();
+    state.punches[dateStr].splice(idx, 1);
+    if (state.punches[dateStr].length === 0) delete state.punches[dateStr];
+    saveState();
+    if (activeDate === dateStr) renderEditorEntries();
+    renderAll();
+  }
+
+  function startEditJustInDay(idx) {
+    if (!activeDate) return;
+    const j = state.justifications[activeDate]?.[idx];
+    if (!j) return;
+    editingJustIdx = idx;
+    const normType = j.type === "MISSIONE_FERIALE" ? "MISSIONE_92E" : j.type;
+    document.getElementById("edJustType").value = normType;
+    document.getElementById("edWorkStart").value = j.workStart || "08:00";
+    document.getElementById("edWorkEnd").value = j.workEnd || "19:00";
+    document.getElementById("edApplyLunch").checked = j.applyLunch ?? true;
+    document.getElementById("edEpasCode").value = j.epasCode || (isSundayDate(activeDate) ? "91F" : "91");
+    document.getElementById("edWorkDest").value = j.workDest || "PAGAMENTO";
+    document.getElementById("edSundayMode").value = j.sundayMode || "KEEP_ALL";
+    document.getElementById("edJustMinutes").value = j.minutes || 60;
+    document.getElementById("edJustNote").value = j.note || "";
+    document.getElementById("edSaveJustBtn").textContent = "Salva modifica";
+    document.getElementById("edCancelJustBtn").style.display = "inline-block";
+    toggleEditorFields();
+  }
+
+  function cancelJustEdit() {
+    editingJustIdx = null;
+    document.getElementById("edSaveJustBtn").textContent = "+ Aggiungi causale";
+    document.getElementById("edCancelJustBtn").style.display = "none";
+  }
+
+  function saveJustificationToActiveDay() {
+    if (!activeDate) return;
+    pushUndoSnapshot();
+    const payload = {
+      type: document.getElementById("edJustType").value,
+      workStart: document.getElementById("edWorkStart").value,
+      workEnd: document.getElementById("edWorkEnd").value,
+      applyLunch: document.getElementById("edApplyLunch").checked,
+      epasCode: document.getElementById("edEpasCode").value,
+      workDest: document.getElementById("edWorkDest").value,
+      sundayMode: document.getElementById("edSundayMode").value,
+      minutes: parseInt(document.getElementById("edJustMinutes").value || "0", 10),
+      note: document.getElementById("edJustNote").value.trim()
+    };
+
+    if (!state.justifications[activeDate]) state.justifications[activeDate] = [];
+    if (editingJustIdx !== null && state.justifications[activeDate][editingJustIdx]) {
+      state.justifications[activeDate][editingJustIdx] = payload;
+      cancelJustEdit();
+    } else {
+      state.justifications[activeDate].push(payload);
+    }
+    saveState();
+    renderEditorEntries();
+    renderAll();
+  }
+
+  function removeJustFromDay(dateStr, idx) {
+    pushUndoSnapshot();
+    state.justifications[dateStr].splice(idx, 1);
+    if (state.justifications[dateStr].length === 0) delete state.justifications[dateStr];
+    if (editingJustIdx === idx) cancelJustEdit();
+    saveState();
+    if (activeDate === dateStr) renderEditorEntries();
+    renderAll();
+  }
+
+  function renderEditorEntries() {
+    const cont = document.getElementById("editorEntries");
+    if (!activeDate) { cont.innerHTML = ""; return; }
+    const ps = state.punches[activeDate] || [];
+    const js = state.justifications[activeDate] || [];
+
+    const pHtml = ps.map((p, i) =>
+      `<span class="entry-tag">${p.type} ${p.time} <button style="color:#b91c1c;" onclick="removePunchFromDay('${activeDate}', ${i})">×</button></span>`
+    ).join("");
+
+    const jHtml = js.map((j, i) => {
+      let desc = j.type;
+      if (j.type === "MISSIONE_92E" || j.type === "MISSIONE_FERIALE") desc = "92E Missione Estero";
+      else if (j.type === "MISSIONE_92") desc = "92 Missione";
+      else if (j.type === "RECUPERO_91F") desc = "91F Riposo compensativo";
+      else if (j.type === "RECUPERO_91") desc = "91 Recupero / Straord.";
+      else if (j.type === "MISSIONE_LAVORO_ORARIO") {
+        const sp = computeRangeBreakdown(j.workStart, j.workEnd, j.applyLunch ?? true);
+        desc = `${j.epasCode} ${j.workStart}-${j.workEnd} (${formatMin(sp.total)})`;
+      } else if (j.type === "PERMESSO") {
+        desc = `Permesso ${formatMin(j.minutes)}`;
+      }
+      if (j.note) desc += ` · ${j.note}`;
+      return `<span class="entry-tag">${desc} <button style="color:#0d4f92;text-decoration:underline;" onclick="startEditJustInDay(${i})">Mod.</button><button style="color:#b91c1c;" onclick="removeJustFromDay('${activeDate}', ${i})">×</button></span>`;
+    }).join("");
+
+    cont.innerHTML = (pHtml + jHtml) || `<span style="color:#64748b;">Nessuna registrazione in questo giorno.</span>`;
+  }
+
+  function renderAll() {
+    const ym = document.getElementById("monthPicker").value;
+    if (!ym) return;
+    const prevScrollY = window.scrollY;
+    const [year, month] = ym.split("-").map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const dayShort = ["dom", "Lun", "Mar", "Mer", "Gio", "Ven", "sab"];
+
+    const tbody = document.getElementById("epasBody");
+    tbody.innerHTML = "";
+
+    let progressive = 0;
+    let sedeDays = 0;
+    let rec91fDays = 0;
+    let rec91Days = 0;
+    let monthPositiveDiff = 0;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      const isWknd = dow === 0 || dow === 6;
+      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const res = computeDay(dateStr, dow);
+
+      if (res.isInSede) sedeDays++;
+      if (res.recovery91F) rec91fDays++;
+      if (res.recovery91) rec91Days++;
+
+      const punches = state.punches[dateStr] || [];
+      const t1In = punches[0]?.time || "";
+      const t1Out = punches[1]?.time || "";
+      const t2In = punches[2]?.time || "";
+      const t2Out = punches[3]?.time || "";
+
+      if (res.hasEntry) {
+        progressive += res.diff;
+        if (res.diff > 0) monthPositiveDiff += res.diff;
+      }
+
+      const workStr = res.hasEntry ? formatMin(res.totalWork) : "";
+      const diffStr = res.hasEntry ? formatMin(res.diff) : "";
+      const progStr = res.hasEntry ? formatMin(progressive) : "";
+
+      const mealHtml = res.mealEligible
+        ? `<span class="meal-icon meal-yes" title="Buono pasto (≥ 06:30)">🍴</span>`
+        : (res.hasEntry ? `<span class="meal-icon meal-no" title="Nessun buono pasto">⊘</span>` : "");
+
+      const codeText = res.primaryCode ? `${res.primaryCode}` : "_";
+      const codeClass = res.primaryCode ? "code-box" : "code-empty";
+
+      const tr = document.createElement("tr");
+      if (isWknd) tr.className = "wknd";
+
+      const copyClass = copiedSourceDate === dateStr ? "row-mini-btn copied-source" : "row-mini-btn";
+      const pasteClass = copiedRow ? "row-mini-btn paste-ready" : "row-mini-btn";
+
+      tr.innerHTML = `
+        <td class="day-col">${String(d).padStart(2, "0")} ${dayShort[dow]}</td>
+        <td onclick="openDayEditor('${dateStr}')" style="cursor:pointer;">${mealHtml}</td>
+        <td><span class="cell-box ${codeClass}" onclick="openCodeMenu(event, '${dateStr}', this)">${codeText}</span></td>
+        <td><span class="cell-box ${t1In ? 'punch-box' : 'punch-empty'}" onclick="openPunchMenu(event, '${dateStr}', 0, 'E', this)">${t1In || "--:--"}</span></td>
+        <td><span class="cell-box ${t1Out ? 'punch-box' : 'punch-empty'}" onclick="openPunchMenu(event, '${dateStr}', 1, 'U', this)">${t1Out || "--:--"}</span></td>
+        <td><span class="cell-box ${t2In ? 'punch-box' : 'punch-empty'}" onclick="openPunchMenu(event, '${dateStr}', 2, 'E', this)">${t2In || "--:--"}</span></td>
+        <td><span class="cell-box ${t2Out ? 'punch-box' : 'punch-empty'}" onclick="openPunchMenu(event, '${dateStr}', 3, 'U', this)">${t2Out || "--:--"}</span></td>
+        <td class="num-cell worked-val" onclick="openDayEditor('${dateStr}')" style="cursor:pointer;">${workStr}</td>
+        <td class="num-cell diff-val">${diffStr}</td>
+        <td class="num-cell prog-val">${progStr}</td>
+        <td class="norm-val" onclick="openDayEditor('${dateStr}')">Normale</td>
+        <td>
+          <span class="row-mini-group">
+            <button class="${copyClass}" title="Copia riga" onclick="copyRowByDate('${dateStr}')">C</button>
+            <button class="${pasteClass}" title="Incolla riga" onclick="pasteRowByDate('${dateStr}')">P</button>
+            <button class="row-mini-btn reset-row" title="Reset riga" onclick="resetRowByDate('${dateStr}')">R</button>
+          </span>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    const prevRes = state.settings.prevBalance;
+    const compRestDeducted = -(rec91fDays * state.settings.dailyTarget);
+    const yearEndRes = prevRes + monthPositiveDiff + compRestDeducted;
+
+    document.getElementById("summaryBox").innerHTML = `
+      <div class="summary-header">▾ Riepilogo ore</div>
+
+      <div class="summary-section-title">Info generiche</div>
+      <div class="summary-row">
+        <span>Il numero di giorni lavorativi in sede è di:</span>
+        <span class="kpi-pill">${sedeDays}</span>
+      </div>
+      <div class="summary-row">
+        <span>Tempo disponibile per straordinari:</span>
+        <span class="kpi-pill">${formatMin(Math.max(0, yearEndRes))} ore</span>
+      </div>
+      <div class="summary-row">
+        <span>Riposi compensativi (91F) / voci 91:</span>
+        <span class="kpi-pill">${rec91fDays} / ${rec91Days}</span>
+      </div>
+      <div class="summary-row">
+        <span>Pausa pranzo configurata:</span>
+        <span class="val-right">${state.settings.lunchStart}–${state.settings.lunchEnd}</span>
+      </div>
+
+      <div class="summary-section-title">Situazione residuo derivante dall'anno corrente</div>
+      <div class="summary-row">
+        <span>Residuo dai mesi precedenti</span>
+        <span class="val-right">${formatMin(prevRes, true)}</span>
+      </div>
+      <div class="summary-row">
+        <span>Residuo del mese positivo</span>
+        <span class="val-right">${formatMin(monthPositiveDiff, true)}</span>
+      </div>
+      <div class="summary-row">
+        <span>Residuo da anno corrente utilizzato come riposo compensativo</span>
+        <span class="val-right ${compRestDeducted < 0 ? 'val-neg' : ''}">${formatMin(compRestDeducted, true)}</span>
+      </div>
+      <div class="summary-row total-row">
+        <span>Residuo di questo anno a fine mese</span>
+        <span class="val-right">${formatMin(yearEndRes)}</span>
+      </div>
+
+      <div class="summary-section-title">Riepilogo generale ore di lavoro</div>
+      <div class="summary-row">
+        <span>Residuo da anno precedente</span>
+        <span class="val-right">+00:00</span>
+      </div>
+      <div class="summary-row">
+        <span>Residuo di questo anno</span>
+        <span class="val-right">${formatMin(yearEndRes, true)}</span>
+      </div>
+      <div class="summary-row total-row">
+        <span>Residuo ore ad oggi</span>
+        <span class="val-right">${formatMin(yearEndRes)}</span>
+      </div>
+    `;
+
+    requestAnimationFrame(() => window.scrollTo(0, prevScrollY));
+  }
+
+  function loadDemoData() {
+    pushUndoSnapshot();
+    const ym = document.getElementById("monthPicker").value;
+    const [year, month] = ym.split("-").map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    state.punches = {};
+    state.justifications = {};
+
+    for (let d = 1; d <= Math.min(daysInMonth, 14); d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+      if (d <= 2 && dow !== 0 && dow !== 6) {
+        state.punches[dateStr] = [
+          { time: "07:30", type: "E" },
+          { time: "18:00", type: "U" }
+        ];
+      } else if (dow === 0) {
+        state.justifications[dateStr] = [
+          { type: "MISSIONE_92E", note: "La Silla" },
+          {
+            type: "MISSIONE_LAVORO_ORARIO",
+            workStart: "08:00",
+            workEnd: "19:00",
+            applyLunch: true,
+            epasCode: "91F",
+            workDest: "PAGAMENTO",
+            sundayMode: "KEEP_ALL",
+            note: "Manutenzione REM Domenica"
+          }
+        ];
+      } else {
+        state.justifications[dateStr] = [
+          { type: "MISSIONE_92E", note: "Missione Estero La Silla" }
+        ];
+      }
+    }
+
+    saveState();
+    if (activeDate) renderEditorEntries();
+    renderAll();
+  }
+
+  function exportCSV() {
+    const ym = document.getElementById("monthPicker").value;
+    if (!ym) return;
+    const [year, month] = ym.split("-").map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const dayShort = ["dom", "Lun", "Mar", "Mer", "Gio", "Ven", "sab"];
+
+    let csv = "Giorno;Codice;1a_entrata;1a_uscita;2a_entrata;2a_uscita;Tempo_lavoro;Differenza;Recupero_91;Riposo_Comp_91F\n";
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const res = computeDay(dateStr, dow);
+      const ps = state.punches[dateStr] || [];
+      csv += `${String(d).padStart(2, "0")} ${dayShort[dow]};${res.primaryCode};${ps[0]?.time || ""};${ps[1]?.time || ""};${ps[2]?.time || ""};${ps[3]?.time || ""};${formatMin(res.totalWork)};${formatMin(res.diff)};${res.recovery91 ? "SI" : "NO"};${res.recovery91F ? "SI" : "NO"}\n`;
+    }
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `epas_${ym}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetAll() {
+    if (!confirm("Vuoi cancellare tutte le registrazioni salvate?")) return;
+    pushUndoSnapshot();
+    state.punches = {};
+    state.justifications = {};
+    copiedRow = null;
+    copiedSourceDate = null;
+    saveState();
+    if (activeDate) renderEditorEntries();
+    renderAll();
+  }
+
+  init();
+</script>
+</body>
+</html>
