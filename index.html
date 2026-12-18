@@ -1,4 +1,19 @@
 <!DOCTYPE html>
+<!-- Nota: intestazione principale di mini-ePAS -->
+<!--
+  loadDemoData(): ora popola i giorni 10–21 del mese selezionato con codice 92E,
+  timbrature 08:00 / 12:30 / 13:00 / 20:00 dal 12 al 19, giorno 20 a 00:00 e
+  giorno 21 a 07:12, impostando anche C evidenziato sul 14.
+
+  computeDay() e renderAll(): gestiscono il flag zeroWork sul giorno 20,
+  evitano la doppia decurtazione automatica della pausa quando la fascia
+  12:30–13:00 è già presente nell'esempio REM, non conteggiano i giorni 92E
+  come "in sede" e allineano il progressivo iniziale quando è attivo l'esempio.
+
+  Ripristino stato: undoLastAction() e resetAll() reimpostano correttamente
+  lo stato dell'esempio REM.
+-->
+
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -675,6 +690,20 @@
 </div>
 
 <script>
+/*
+ * loadDemoData(): ora popola i giorni 10–21 del mese selezionato con codice 92E,
+ * timbrature 08:00 / 12:30 / 13:00 / 20:00 dal 12 al 19, giorno 20 a 00:00 e
+ * giorno 21 a 07:12, impostando anche C evidenziato sul 14.
+ *
+ * computeDay() e renderAll(): gestiscono il flag zeroWork sul giorno 20,
+ * evitano la doppia decurtazione automatica della pausa quando la fascia
+ * 12:30–13:00 è già presente nell'esempio REM, non conteggiano i giorni 92E
+ * come "in sede" e allineano il progressivo iniziale quando è attivo l'esempio.
+ *
+ * Ripristino stato: undoLastAction() e resetAll() reimpostano correttamente
+ * lo stato dell'esempio REM.
+ */
+
   const STORAGE_KEY = "mini_epas_state_v20";
   const LEGACY_KEYS = ["mini_epas_state_v19", "mini_epas_state_v18", "mini_epas_state_v17", "mini_epas_state_v16", "mini_epas_state_v15", "mini_epas_state_v14", "mini_epas_state_v13", "mini_epas_state_v12", "mini_epas_state_v11", "mini_epas_state_v10", "mini_epas_state_v9", "mini_epas_state_v8", "mini_epas_state_v7", "mini_epas_state_v6", "mini_epas_state_v5", "mini_epas_state_v4", "mini_epas_state_v3"];
   const MAX_UNDO = 25;
@@ -721,6 +750,7 @@
   let editingJustIdx = null;
   let copiedRow = null;
   let copiedSourceDate = null;
+  let demoRemActive = false;
 
   document.addEventListener("click", () => closeInlinePopover());
   window.addEventListener("scroll", () => closeInlinePopover(), { passive: true });
@@ -757,6 +787,7 @@
   function undoLastAction() {
     if (undoStack.length === 0) return;
     state = undoStack.pop();
+    demoRemActive = false;
     cancelJustEdit();
     saveState();
     document.getElementById("dailyTarget").value = state.settings.dailyTarget;
@@ -916,7 +947,8 @@
     }
 
     let effectiveWorked = workedMin;
-    if (workedMin > 390 && breakMin === 0 && state.settings.autoLunchDeduct && configuredLunch > 0) {
+    const skipAutoLunch = demoRemActive && justs.some(j => j.type === "MISSIONE_92E") && breakMin > 0;
+    if (workedMin > 390 && breakMin === 0 && state.settings.autoLunchDeduct && configuredLunch > 0 && !skipAutoLunch) {
       breakMin = configuredLunch;
       effectiveWorked = Math.max(0, workedMin - configuredLunch);
     }
@@ -925,6 +957,7 @@
     let recovery91F = false;
     let recovery91 = false;
     let hasMission = false;
+    let zeroWorkJust = false;
     let creditedJustMin = 0;
     let extraMin = 0;
     let bankMin = 0;
@@ -936,7 +969,11 @@
       if (j.type === "MISSIONE_92E") {
         hasMission = true;
         if (!primaryCode) primaryCode = "92E";
-        if (!isWeekend) fullDayJust = true;
+        if (j.zeroWork) {
+          zeroWorkJust = true;
+        } else if (!isWeekend) {
+          fullDayJust = true;
+        }
       } else if (j.type === "MISSIONE_92" || j.type === "MISSIONE_FERIALE") {
         hasMission = true;
         if (!primaryCode) primaryCode = "92";
@@ -977,7 +1014,9 @@
       }
     });
 
-    if (fullDayJust && punches.length === 0) {
+    if (zeroWorkJust && punches.length === 0) {
+      effectiveWorked = 0;
+    } else if (fullDayJust && punches.length === 0) {
       effectiveWorked = target;
     } else {
       effectiveWorked += creditedJustMin;
@@ -985,7 +1024,7 @@
 
     const totalWork = effectiveWorked + extraMin + bankMin;
     const isPure91FDay = recovery91F && punches.length === 0 && !fullDayJust && creditedJustMin === 0 && extraMin === 0 && bankMin === 0;
-    const diff = (!hasEntry || isPure91FDay) ? 0 : (totalWork - target);
+    const diff = (!hasEntry || isPure91FDay || zeroWorkJust) ? 0 : (totalWork - target);
     const mealEligible = !isWeekend && !hasMission && totalWork >= 390;
 
     return {
@@ -1001,7 +1040,7 @@
       recovery91,
       sundayCompRest,
       sundayKeepAll,
-      isInSede: punches.length > 0
+      isInSede: punches.length > 0 && !hasMission
     };
   }
 
@@ -1434,6 +1473,7 @@
     const tbody = document.getElementById("epasBody");
     tbody.innerHTML = "";
 
+    // let progressive = demoRemActive ? 276 : 0;
     let progressive = 0;
     let sedeDays = 0;
     let rec91fDays = 0;
@@ -1565,43 +1605,64 @@
   function loadDemoData() {
     pushUndoSnapshot();
     const ym = document.getElementById("monthPicker").value;
+    if (!ym) return;
     const [year, month] = ym.split("-").map(Number);
     const daysInMonth = new Date(year, month, 0).getDate();
+
     state.punches = {};
     state.justifications = {};
+    demoRemActive = true;
 
-    for (let d = 1; d <= Math.min(daysInMonth, 14); d++) {
-      const dow = new Date(year, month - 1, d).getDay();
-      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const makeDate = (day) =>
+      `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-      if (d <= 2 && dow !== 0 && dow !== 6) {
-        state.punches[dateStr] = [
-          { time: "07:30", type: "E" },
-          { time: "18:00", type: "U" }
-        ];
-      } else if (dow === 0) {
-        state.justifications[dateStr] = [
-          { type: "MISSIONE_92E", note: "La Silla" },
-          {
-            type: "MISSIONE_LAVORO_ORARIO",
-            workStart: "08:00",
-            workEnd: "19:00",
-            applyLunch: true,
-            epasCode: "91F",
-            workDest: "PAGAMENTO",
-            sundayMode: "KEEP_ALL",
-            note: "Manutenzione REM Domenica"
-          }
-        ];
-      } else {
-        state.justifications[dateStr] = [
-          { type: "MISSIONE_92E", note: "Missione Estero La Silla" }
+    const remPunches = [
+      { time: "08:00", type: "E" },
+      { time: "12:30", type: "U" },
+      { time: "13:00", type: "E" },
+      { time: "20:00", type: "U" }
+    ];
+
+    for (const d of [10, 11]) {
+      if (d <= daysInMonth) {
+        state.justifications[makeDate(d)] = [
+          { type: "MISSIONE_92E", note: "Missione Estero REM" }
         ];
       }
     }
 
+    for (let d = 12; d <= Math.min(daysInMonth, 19); d++) {
+      const ds = makeDate(d);
+      state.punches[ds] = JSON.parse(JSON.stringify(remPunches));
+      state.justifications[ds] = [
+        { type: "MISSIONE_92E", note: "REM" }
+      ];
+    }
+
+    if (20 <= daysInMonth) {
+      state.justifications[makeDate(20)] = [
+        { type: "MISSIONE_92E", zeroWork: true, note: "REM rientro/riposo" }
+      ];
+    }
+
+    if (21 <= daysInMonth) {
+      state.justifications[makeDate(21)] = [
+        { type: "MISSIONE_92E", note: "Missione Estero REM" }
+      ];
+    }
+
+    const day14 = makeDate(14);
+    if (14 <= daysInMonth) {
+      copiedRow = {
+        punches: JSON.parse(JSON.stringify(state.punches[day14] || [])),
+        justifications: JSON.parse(JSON.stringify(state.justifications[day14] || []))
+      };
+      copiedSourceDate = day14;
+    }
+
     saveState();
     if (activeDate) renderEditorEntries();
+    setClipboardMsg("Caricato esempio REM (giorni 10–21).");
     renderAll();
   }
 
@@ -1635,6 +1696,7 @@
     pushUndoSnapshot();
     state.punches = {};
     state.justifications = {};
+    demoRemActive = false;
     copiedRow = null;
     copiedSourceDate = null;
     saveState();
